@@ -1,0 +1,40 @@
+groups:
+  - name: dns_monitoring_alerts
+    rules:
+      - alert: HighDNSQueryRate
+        expr: rate(dns_queries_total[5m]) > 100
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High DNS query rate detected"
+          description: "DNS query rate is {{ $value }} queries/second"
+
+      - alert: HighNetworkTraffic
+        expr: rate(network_bytes_total[5m]) > 1000000  # 1MB/s
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High network traffic detected"
+          description: "Network traffic rate is {{ $value }} bytes/second"
+
+      - alert: MonitorDown
+        expr: up{job="dns-monitor"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "DNS monitor is down"
+          description: "The DNS monitoring application has been down for more than 1 minute"
+
+  - name: ebpf_monitoring
+    rules:
+      - alert: HighEBPFEventRate
+        expr: rate(ebpf_events_total[5m]) > 1000
+        for: 3m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High eBPF event rate"
+          description: "eBPF events are being processed at {{ $value }} events/second"

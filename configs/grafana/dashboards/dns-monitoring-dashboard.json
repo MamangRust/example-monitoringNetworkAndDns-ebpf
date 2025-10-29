@@ -1,0 +1,212 @@
+{
+  "dashboard": {
+    "id": null,
+    "title": "DNS & Network Monitoring Dashboard",
+    "tags": ["dns", "network", "ebpf"],
+    "timezone": "browser",
+    "panels": [
+      {
+        "id": 1,
+        "title": "DNS Queries Rate",
+        "type": "graph",
+        "targets": [
+          {
+            "expr": "rate(dns_queries_total[5m])",
+            "legendFormat": "{{query_type}} - {{src_ip}}"
+          }
+        ],
+        "gridPos": {
+          "h": 8,
+          "w": 12,
+          "x": 0,
+          "y": 0
+        },
+        "yAxes": [
+          {
+            "label": "Queries/sec",
+            "max": null,
+            "min": 0
+          }
+        ]
+      },
+      {
+        "id": 2,
+        "title": "Network Traffic Rate",
+        "type": "graph",
+        "targets": [
+          {
+            "expr": "rate(network_bytes_total[5m])",
+            "legendFormat": "{{protocol}} {{src_ip}}:{{src_port}} -> {{dst_ip}}:{{dst_port}}"
+          }
+        ],
+        "gridPos": {
+          "h": 8,
+          "w": 12,
+          "x": 12,
+          "y": 0
+        },
+        "yAxes": [
+          {
+            "label": "Bytes/sec",
+            "max": null,
+            "min": 0
+          }
+        ]
+      },
+      {
+        "id": 3,
+        "title": "Total DNS Queries",
+        "type": "stat",
+        "targets": [
+          {
+            "expr": "sum(dns_queries_total)",
+            "legendFormat": "Total DNS Queries"
+          }
+        ],
+        "gridPos": {
+          "h": 4,
+          "w": 6,
+          "x": 0,
+          "y": 8
+        },
+        "options": {
+          "colorMode": "value",
+          "graphMode": "area",
+          "justifyMode": "auto"
+        }
+      },
+      {
+        "id": 4,
+        "title": "Network Packets Total",
+        "type": "stat",
+        "targets": [
+          {
+            "expr": "sum(network_packets_total)",
+            "legendFormat": "Total Packets"
+          }
+        ],
+        "gridPos": {
+          "h": 4,
+          "w": 6,
+          "x": 6,
+          "y": 8
+        },
+        "options": {
+          "colorMode": "value",
+          "graphMode": "area",
+          "justifyMode": "auto"
+        }
+      },
+      {
+        "id": 5,
+        "title": "Top DNS Query Names",
+        "type": "table",
+        "targets": [
+          {
+            "expr": "topk(10, sum by (query_name) (dns_queries_total))",
+            "legendFormat": "{{query_name}}",
+            "refId": "A",
+            "instant": true,
+            "format": "table"
+          }
+        ],
+        "gridPos": {
+          "h": 8,
+          "w": 12,
+          "x": 12,
+          "y": 8
+        },
+        "transformations": [
+          {
+            "id": "organize",
+            "options": {
+              "excludeByName": {},
+              "indexByName": {},
+              "renameByName": {
+                "query_name": "Query Name",
+                "Value": "Count"
+              }
+            }
+          }
+        ]
+      },
+      {
+        "id": 6,
+        "title": "eBPF Events Rate",
+        "type": "graph",
+        "targets": [
+          {
+            "expr": "rate(ebpf_events_total[5m])",
+            "legendFormat": "{{event_type}} from PID {{pid}}"
+          }
+        ],
+        "gridPos": {
+          "h": 8,
+          "w": 12,
+          "x": 0,
+          "y": 16
+        },
+        "yAxes": [
+          {
+            "label": "Events/sec",
+            "max": null,
+            "min": 0
+          }
+        ]
+      },
+      {
+        "id": 7,
+        "title": "Active Processes",
+        "type": "table",
+        "targets": [
+          {
+            "expr": "dns_monitor_process_active",
+            "legendFormat": "{{comm}} ({{pid}})",
+            "instant": true,
+            "format": "table"
+          }
+        ],
+        "gridPos": {
+          "h": 8,
+          "w": 12,
+          "x": 12,
+          "y": 16
+        },
+        "transformations": [
+          {
+            "id": "organize",
+            "options": {
+              "excludeByName": {},
+              "indexByName": {},
+              "renameByName": {
+                "comm": "Process Name",
+                "pid": "PID",
+                "Value": "Status"
+              }
+            }
+          }
+        ]
+      }
+    ],
+    "time": {
+      "from": "now-1h",
+      "to": "now"
+    },
+    "refresh": "5s",
+    "schemaVersion": 27,
+    "version": 1,
+    "templating": {
+      "list": [
+        {
+          "name": "instance",
+          "type": "query",
+          "datasource": "prometheus",
+          "query": "label_values(up, instance)",
+          "refresh": 1,
+          "includeAll": true,
+          "multi": true
+        }
+      ]
+    }
+  }
+}

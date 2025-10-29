@@ -1,0 +1,52 @@
+FROM golang:1.21-alpine AS builder
+
+# Install eBPF development tools
+RUN apk add --no-cache \
+    clang \
+    llvm \
+    llvm-dev \
+    linux-headers \
+    gcc \
+    musl-dev \
+    make
+
+RUN apk add --no-cache libbpf-dev    
+
+WORKDIR /app
+
+# Copy go mod files
+COPY go.mod go.sum ./
+RUN go mod download
+
+# Copy source code
+COPY . .
+
+# Build eBPF object
+RUN clang -O2 -g -target bpf \
+        -D__TARGET_ARCH_x86 \
+        -I/usr/include \
+        -I/usr/include/bpf \
+        -c internal/bpf/dns_monitor.c -o bpf_bpfel.o
+
+# Build Go application
+RUN CGO_ENABLED=0 GOOS=linux go build -a -installsuffix cgo -o monitor ./cmd/monitor
+
+# Final minimal image
+FROM alpine:latest
+
+# Install runtime dependencies
+RUN apk add --no-cache \
+    ca-certificates \
+    libelf
+
+WORKDIR /root/
+
+# Copy the binary from builder
+COPY --from=builder /app/monitor .
+COPY --from=builder /app/bpf_bpfel.o .
+
+# Expose metrics port
+EXPOSE 8080
+
+# Run the monitor (requires privileged mode)
+CMD ["./monitor"]
